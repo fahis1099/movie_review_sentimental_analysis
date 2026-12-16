@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8ff">
+  <title>ReviewLens — Movie Review Sentiment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=4) }}">
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ReviewLens home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M6 9.5h20M6 16h13M6 22.5h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="23" cy="21" r="5" fill="#9FE3CE" stroke="currentColor" stroke-width="2"/></svg>
+      </span>
+      <span>Review<span class="brand-accent">Lens</span></span>
+    </a>
+    <div class="topbar-right">
+      <span class="powered-by">A movie review mood-check</span>
+      <span class="status-pill {% if model_ready %}status-ready{% else %}status-offline{% endif %}">
+        <span class="status-dot"></span>
+        {% if model_ready %}Model ready{% else %}Model offline{% endif %}
+      </span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <div class="overline"><span class="overline-line"></span> YOUR NEXT MOVIE-NIGHT SIDEKICK</div>
+        <h1 id="page-title">What’s the<br>review <span class="headline-highlight">really saying?</span></h1>
+        <p class="intro-description">Drop in a movie review and let AI read between the lines. Get a quick take on whether viewers loved it or left disappointed.</p>
+        <div class="feature-list">
+          <div class="feature">
+            <span class="feature-icon feature-icon-mint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span><strong>Instant read</strong><small>Results in just a moment</small></span>
+          </div>
+          <div class="feature">
+            <span class="feature-icon feature-icon-lilac" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.6 9l5.9.9-4.3 4.3 1 6-5.2-2.8-5.2 2.8 1-6-4.3-4.3 5.9-.9L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </span>
+            <span><strong>Trained on real reviews</strong><small>Built with the IMDB dataset</small></span>
+          </div>
+        </div>
+        <div class="privacy-note">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 16 5v4.4c0 3.8-2.5 6.4-6 8.1-3.5-1.7-6-4.3-6-8.1V5l6-2.5Z" stroke="currentColor" stroke-width="1.5"/><path d="m7.5 10 1.7 1.7 3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Your review is only used to generate this prediction.
+        </div>
+      </div>
+
+      <section class="analyzer-card" aria-labelledby="analyzer-title">
+        <div class="card-top">
+          <div>
+            <div class="card-kicker">SENTIMENT ANALYZER</div>
+            <h2 id="analyzer-title">Let’s read the room.</h2>
+          </div>
+          <span class="card-sparkle" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.9 13l9.6 3-9.6 2.9-2.9 9.6-3-9.6-9.5-2.9 9.5-3 3-9.5Z" fill="currentColor"/></svg>
+          </span>
+        </div>
+        {% if not model_ready %}
+          <div class="notice" role="status">The model isn’t ready yet. Start it with <code>python train_model.py</code>.</div>
+        {% endif %}
+        <form id="review-form">
+          <div class="label-row">
+            <label for="review">Paste a movie review</label>
+            <span class="optional-label">THE MORE, THE MERRIER</span>
+          </div>
+          <div class="textarea-wrap">
+            <textarea id="review" name="review" rows="7" placeholder="“A beautifully told story with unforgettable performances...”" required aria-describedby="input-hint"></textarea>
+            <div class="textarea-footer">
+              <span id="input-hint">Your words stay yours. No account needed.</span>
+              <span id="char-count" aria-live="polite">0 characters</span>
+            </div>
+          </div>
+          <div class="examples">
+            <span class="examples-label">NEED A STARTER?</span>
+            <button type="button" class="example-chip" data-review="A charming, beautifully acted film with a story that stayed with me long after the credits.">✨ Loved it</button>
+            <button type="button" class="example-chip" data-review="The story was dull, the characters were flat, and I couldn't wait for it to be over.">🙃 Not for me</button>
+          </div>
+          <button class="submit-button" type="submit" {% if not model_ready %}disabled{% endif %}>
+            <span class="button-label">Analyze review</span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <section id="result" class="result" aria-live="polite" aria-atomic="true" hidden>
+          <div id="result-icon" class="result-icon" aria-hidden="true"></div>
+          <div class="result-copy">
+            <span id="result-eyebrow" class="result-eyebrow"></span>
+            <strong id="sentiment"></strong>
+            <span id="confidence"></span>
+          </div>
+          <button id="clear-button" class="clear-button" type="button" aria-label="Clear review and result">Clear</button>
+        </section>
+      </section>
+    </section>
+    <section class="insights" aria-labelledby="insights-title">
+      <div class="insights-heading">
+        <div>
+          <div class="overline"><span class="overline-line"></span> BEHIND THE PREDICTIONS</div>
+          <h2 id="insights-title">A little more about the model.</h2>
+          <p>Real evaluation results from a held-out set of IMDB reviews.</p>
+        </div>
+        <span id="report-status" class="report-status" role="status">Loading model report…</span>
+      </div>
+
+      <div id="metrics-error" class="metrics-error" role="alert" hidden></div>
+      <div id="dashboard" hidden>
+        <div class="stat-grid">
+          <article class="stat-card">
+            <span class="stat-label">REVIEWS IN DATASET</span>
+            <strong id="stat-dataset">—</strong>
+            <small>Balanced movie reviews</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">TEST ACCURACY</span>
+            <strong id="stat-accuracy">—</strong>
+            <small>Correct predictions on unseen data</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">ROC AUC</span>
+            <strong id="stat-auc">—</strong>
+            <small>Ability to separate the two classes</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">TEXT FEATURES</span>
+            <strong id="stat-features">—</strong>
+            <small>TF-IDF terms used by the model</small>
+          </article>
+        </div>
+
+        <div class="chart-grid">
+          <article class="chart-card chart-card-wide">
+            <div class="chart-heading">
+              <div>
+                <h3>Model benchmark</h3>
+                <p>Side-by-side performance on the same test reviews</p>
+              </div>
+              <span class="chart-unit">SCORE · %</span>
+            </div>
+            <div class="chart-wrap chart-wrap-tall">
+              <canvas id="performance-chart" role="img" aria-label="Grouped bar chart comparing model accuracy, precision, recall, F1 score, and ROC AUC"></canvas>
+            </div>
+            <div id="performance-legend" class="chart-legend"></div>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-heading">
+              <div>
+                <h3>How the data is split</h3>
+                <p>Stratified training and testing sets</p>
+              </div>
+            </div>
+            <div class="chart-wrap chart-wrap-donut">
+              <canvas id="split-chart" role="img" aria-label="Donut chart showing training and test dataset sizes"></canvas>
+              <div class="donut-center">
+                <strong id="split-total">—</strong>
+                <span>reviews</span>
+              </div>
+            </div>
+            <div id="split-legend" class="detail-legend"></div>
+            <div class="class-balance">
+              <div class="class-balance-heading"><span>Sentiment labels</span><strong>Dataset balance</strong></div>
+              <div id="class-balance-bar" class="class-balance-bar" role="img" aria-label="Dataset positive and negative sentiment balance"></div>
+              <div id="class-balance-legend" class="class-balance-legend"></div>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-heading">
+              <div>
+                <h3>Confusion matrix</h3>
+                <p id="matrix-caption">Linear SVM · held-out test set</p>
+              </div>
+            </div>
+            <div class="matrix-axis-label">PREDICTED</div>
+            <div class="matrix-layout">
+              <div class="matrix-y-label">ACTUAL</div>
+              <div class="matrix-content">
+                <div class="matrix-columns"><span>Negative</span><span>Positive</span></div>
+                <div id="confusion-matrix" class="matrix-grid" role="img" aria-label="Confusion matrix"></div>
+                <div class="matrix-row-labels"><span>Negative</span><span>Positive</span></div>
+              </div>
+            </div>
+            <div class="matrix-note"><span class="matrix-key"></span> Correct predictions <span class="matrix-key matrix-key-error"></span> Misclassifications</div>
+          </article>
+
+          <article class="chart-card chart-card-wide">
+            <div class="chart-heading">
+              <div>
+                <h3>ROC curve</h3>
+                <p>Selected Linear SVM · true positive vs false positive rate</p>
+              </div>
+              <span class="chart-unit">AUC · HIGHER IS BETTER</span>
+            </div>
+            <div class="chart-wrap chart-wrap-tall">
+              <canvas id="roc-chart" role="img" aria-label="ROC curve for the selected Linear SVM, measured against a random baseline"></canvas>
+            </div>
+            <div id="roc-legend" class="chart-legend"></div>
+          </article>
+        </div>
+        <p id="report-footnote" class="report-footnote"></p>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>Thoughtful insights for your next watch.</span>
+      <span class="footer-brand">Made for movie lovers <span aria-hidden="true">✦</span></span>
+    </footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("review-form");
+    const review = document.getElementById("review");
+    const result = document.getElementById("result");
+    const submitButton = form.querySelector(".submit-button");
+    const buttonLabel = submitButton.querySelector(".button-label");
+    const charCount = document.getElementById("char-count");
+
+    function updateCount() {
+      const count = review.value.length;
+      charCount.textContent = `${count.toLocaleString()} ${count === 1 ? "character" : "characters"}`;
+    }
+
+    review.addEventListener("input", updateCount);
+    document.querySelectorAll(".example-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        review.value = chip.dataset.review;
+        updateCount();
+        review.focus();
+        result.hidden = true;
+      });
+    });
+
+    document.getElementById("clear-button").addEventListener("click", () => {
+      review.value = "";
+      updateCount();
+      result.hidden = true;
+      review.focus();
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!review.value.trim()) {
+        review.focus();
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.classList.add("is-loading");
+      buttonLabel.textContent = "Reading your review...";
+      result.hidden = true;
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          body: new FormData(form)
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Something went wrong. Please try again.");
+        }
+
+        const positive = data.sentiment === "positive";
+        result.className = `result ${positive ? "result-positive" : "result-negative"}`;
+        document.getElementById("result-icon").innerHTML = positive
+          ? '<svg viewBox="0 0 24 24" fill="none"><path d="M7.5 13.5s1.2 2 4.5 2 4.5-2 4.5-2M8 9h.01M16 9h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none"><path d="M8 15s1.2-2 4-2 4 2 4 2M8 9h.01M16 9h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>';
+        document.getElementById("result-eyebrow").textContent = "THE AUDIENCE VIBE IS";
+        document.getElementById("sentiment").textContent =
+          positive ? "Feeling positive" : "Leaning negative";
+        document.getElementById("confidence").textContent =
+          `Model confidence · ${data.confidence}%`;
+      } catch (error) {
+        result.className = "result result-error";
+        document.getElementById("result-icon").innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4m0 4h.01M10.3 3.8 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        document.getElementById("result-eyebrow").textContent = "OOPS, SOMETHING HAPPENED";
+        document.getElementById("sentiment").textContent = error.message;
+        document.getElementById("confidence").textContent = "";
+      } finally {
+        result.hidden = false;
+        submitButton.disabled = false;
+        submitButton.classList.remove("is-loading");
+        buttonLabel.textContent = "Analyze review";
+      }
+    });
+
+    const numberFormat = new Intl.NumberFormat();
+    const modelColors = {
+      logistic_regression: "#8b7be8",
+      linear_svm: "#5470e8",
+      rbf_svm: "#38ad8b"
+    };
+    const modelNames = {
+      logistic_regression: "Logistic Regression",
+      linear_svm: "Linear SVM",
+      rbf_svm: "RBF SVM"
+    };
+    const metricsForChart = [
+      ["accuracy", "Accuracy"],
+      ["precision", "Precision"],
+      ["recall", "Recall"],
+      ["f1", "F1 score"],
+      ["roc_auc", "ROC AUC"]
+    ];
+
+    function setupCanvas(canvas) {
+      const bounds = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(bounds.width * ratio);
+      canvas.height = Math.round(bounds.height * ratio);
+      const context = canvas.getContext("2d");
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { context, width: bounds.width, height: bounds.height };
+    }
+
+    function drawPerformanceChart(metrics) {
+      const canvas = document.getElementById("performance-chart");
+      const { context: ctx, width, height } = setupCanvas(canvas);
+      const keys = Object.keys(modelNames).filter((key) => metrics[key]);
+      const margin = { top: 13, right: 12, bottom: 40, left: 40 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const groupWidth = plotWidth / metricsForChart.length;
+      const barWidth = Math.min(15, groupWidth / (keys.length + 1));
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "10px DM Sans, sans-serif";
+      ctx.textBaseline = "middle";
+      for (let tick = 0; tick <= 100; tick += 20) {
+        const y = margin.top + plotHeight * (1 - tick / 100);
+        ctx.strokeStyle = "#edf0f5";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(width - margin.right, y);
+        ctx.stroke();
+        ctx.fillStyle = "#99a3b3";
+        ctx.textAlign = "right";
+        ctx.fillText(`${tick}`, margin.left - 9, y);
+      }
+
+      metricsForChart.forEach(([metric, label], index) => {
+        const groupStart = margin.left + index * groupWidth;
+        keys.forEach((key, modelIndex) => {
+          const value = Number(metrics[key][metric]) * 100;
+          const barHeight = plotHeight * value / 100;
+          const x = groupStart + groupWidth / 2 - (keys.length * barWidth + (keys.length - 1) * 4) / 2 + modelIndex * (barWidth + 4);
+          const y = margin.top + plotHeight - barHeight;
+          ctx.fillStyle = modelColors[key];
+          ctx.beginPath();
+          ctx.roundRect(x, y, barWidth, barHeight, [4, 4, 1, 1]);
+          ctx.fill();
+        });
+        ctx.fillStyle = "#778297";
+        ctx.textAlign = "center";
+        ctx.fillText(label, groupStart + groupWidth / 2, height - 19);
+      });
+
+      document.getElementById("performance-legend").innerHTML = keys.map((key) =>
+        `<span><i style="--legend-color:${modelColors[key]}"></i>${modelNames[key]}</span>`
+      ).join("");
+    }
+
+    function drawDonut(canvas, segments) {
+      const { context: ctx, width, height } = setupCanvas(canvas);
+      const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const radius = Math.min(width, height) * 0.39;
+      let angle = -Math.PI / 2;
+
+      ctx.clearRect(0, 0, width, height);
+      segments.forEach((segment) => {
+        const endAngle = angle + (segment.value / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, angle, endAngle);
+        ctx.strokeStyle = segment.color;
+        ctx.lineWidth = 19;
+        ctx.lineCap = "round";
+        ctx.stroke();
+        angle = endAngle + 0.035;
+      });
+    }
+
+    function drawRocChart(metrics) {
+      const canvas = document.getElementById("roc-chart");
+      const { context: ctx, width, height } = setupCanvas(canvas);
+      const keys = Object.keys(modelNames).filter((key) => metrics[key] && metrics[key].roc_curve);
+      const margin = { top: 12, right: 18, bottom: 34, left: 39 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const x = (value) => margin.left + value * plotWidth;
+      const y = (value) => margin.top + (1 - value) * plotHeight;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "10px DM Sans, sans-serif";
+      ctx.textBaseline = "middle";
+      for (let tick = 0; tick <= 1.001; tick += 0.2) {
+        ctx.strokeStyle = "#edf0f5";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x(0), y(tick));
+        ctx.lineTo(x(1), y(tick));
+        ctx.stroke();
+        ctx.fillStyle = "#99a3b3";
+        ctx.textAlign = "right";
+        ctx.fillText(`${Math.round(tick * 100)}%`, margin.left - 8, y(tick));
+      }
+      ctx.strokeStyle = "#aeb7c6";
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x(0), y(0));
+      ctx.lineTo(x(1), y(1));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      keys.forEach((key) => {
+        ctx.beginPath();
+        metrics[key].roc_curve.forEach((point, index) => {
+          if (index === 0) ctx.moveTo(x(point.fpr), y(point.tpr));
+          else ctx.lineTo(x(point.fpr), y(point.tpr));
+        });
+        ctx.strokeStyle = modelColors[key];
+        ctx.lineWidth = key === "linear_svm" ? 2.8 : 2;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      });
+      ctx.fillStyle = "#778297";
+      ctx.textAlign = "center";
+      ctx.fillText("False positive rate", margin.left + plotWidth / 2, height - 12);
+
+      document.getElementById("roc-legend").innerHTML = keys.map((key) =>
+        `<span><i style="--legend-color:${modelColors[key]}"></i>${modelNames[key]} <b>${(metrics[key].roc_auc * 100).toFixed(1)}%</b></span>`
+      ).join("");
+    }
+
+    function renderMatrix(matrix, total) {
+      const highest = Math.max(...matrix.flat(), 1);
+      const correct = new Set([0, 3]);
+      document.getElementById("confusion-matrix").innerHTML = matrix.flatMap((row, rowIndex) =>
+        row.map((value, columnIndex) => {
+          const cellIndex = rowIndex * 2 + columnIndex;
+          const isCorrect = correct.has(cellIndex);
+          const intensity = Math.round(12 + (value / highest) * 56);
+          const background = isCorrect
+            ? `hsl(228 72% ${97 - intensity / 5}%)`
+            : `hsl(12 67% ${98 - intensity / 5}%)`;
+          const label = `${rowIndex === columnIndex ? "Correct" : "Incorrect"}: actual ${rowIndex === 0 ? "negative" : "positive"}, predicted ${columnIndex === 0 ? "negative" : "positive"}`;
+          return `<div class="matrix-cell ${isCorrect ? "matrix-correct" : "matrix-incorrect"}" style="--cell-bg:${background}" aria-label="${label}: ${numberFormat.format(value)} (${(value / total * 100).toFixed(1)}%)"><strong>${numberFormat.format(value)}</strong><small>${(value / total * 100).toFixed(1)}%</small></div>`;
+        })
+      ).join("");
+    }
+
+    function renderDashboard(metrics) {
+      const selected = metrics.linear_svm;
+      if (!selected || !metrics.class_counts || !selected.confusion_matrix || !selected.roc_curve) {
+        throw new Error("The evaluation report is missing chart data. Run python train_model.py to refresh it.");
+      }
+
+      document.getElementById("stat-dataset").textContent = numberFormat.format(metrics.dataset_size);
+      document.getElementById("stat-accuracy").textContent = `${(selected.accuracy * 100).toFixed(1)}%`;
+      document.getElementById("stat-auc").textContent = `${(selected.roc_auc * 100).toFixed(1)}%`;
+      document.getElementById("stat-features").textContent = numberFormat.format(metrics.feature_count);
+      document.getElementById("split-total").textContent = numberFormat.format(metrics.dataset_size);
+      document.getElementById("report-footnote").textContent =
+        `Linear SVM selected by 3-fold cross-validation. Metrics are measured on ${numberFormat.format(metrics.test_size)} held-out reviews; the RBF SVM was trained on a ${numberFormat.format(metrics.rbf_svm.training_sample_size)}-review sample.`;
+
+      document.getElementById("dashboard").hidden = false;
+      const training = { label: "Training set", value: metrics.train_size, color: "#5974e8" };
+      const testing = { label: "Test set", value: metrics.test_size, color: "#a99bef" };
+      drawDonut(document.getElementById("split-chart"), [training, testing]);
+      document.getElementById("split-legend").innerHTML = [training, testing].map((item) =>
+        `<div><span><i style="--legend-color:${item.color}"></i>${item.label}</span><strong>${numberFormat.format(item.value)} <small>(${(item.value / metrics.dataset_size * 100).toFixed(0)}%)</small></strong></div>`
+      ).join("");
+
+      const classes = [
+        { label: "Positive", value: metrics.class_counts.positive, color: "#45b893" },
+        { label: "Negative", value: metrics.class_counts.negative, color: "#8b7be8" }
+      ];
+      const classTotal = classes.reduce((sum, item) => sum + item.value, 0);
+      document.getElementById("class-balance-bar").innerHTML = classes.map((item) =>
+        `<span style="width:${(item.value / classTotal * 100).toFixed(2)}%;--class-color:${item.color}" title="${item.label}: ${numberFormat.format(item.value)} reviews"></span>`
+      ).join("");
+      document.getElementById("class-balance-legend").innerHTML = classes.map((item) =>
+        `<span><i style="--legend-color:${item.color}"></i>${item.label} · ${numberFormat.format(item.value)}</span>`
+      ).join("");
+
+      const matrixTotal = selected.confusion_matrix.flat().reduce((sum, value) => sum + value, 0);
+      renderMatrix(selected.confusion_matrix, matrixTotal);
+      drawPerformanceChart(metrics);
+      drawRocChart(metrics);
+      document.getElementById("report-status").textContent = "Live training report";
+    }
+
+    async function loadDashboard() {
+      const status = document.getElementById("report-status");
+      try {
+        const response = await fetch("/api/metrics");
+        const metrics = await response.json();
+        if (!response.ok) throw new Error(metrics.error || "Could not load model evaluation data.");
+        renderDashboard(metrics);
+      } catch (error) {
+        status.textContent = "Report unavailable";
+        const errorBox = document.getElementById("metrics-error");
+        errorBox.textContent = error.message;
+        errorBox.hidden = false;
+      }
+    }
+
+    loadDashboard();
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(loadDashboard, 150);
+    });
+  </script>
+</body>
+</html>
