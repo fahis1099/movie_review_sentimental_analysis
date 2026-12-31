@@ -1,51 +1,169 @@
-# Sentiment Analysis Using Classification and SVM
+# 🎬 Movie Review Sentiment Analysis
 
-This project trains machine-learning models to classify IMDB movie reviews as positive or negative.
+<p align="center">
+  <strong>Understand the sentiment behind a movie review with machine learning.</strong>
+  <br />
+  A web application that classifies IMDb movie reviews as <strong>Positive</strong> or <strong>Negative</strong>.
+</p>
 
-## Setup
+<p align="center">
+  <a href="https://movie-review-sentimental-analysis.vercel.app/"><strong>🚀 Try the Live Demo</strong></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-Machine%20Learning-blue?logo=python" alt="Python" />
+  <img src="https://img.shields.io/badge/NLP-TF--IDF-orange" alt="NLP TF-IDF" />
+  <img src="https://img.shields.io/badge/Models-Logistic%20Regression%20%7C%20SVM-green" alt="Models" />
+  <img src="https://img.shields.io/badge/Deployment-Vercel-black?logo=vercel" alt="Vercel" />
+</p>
+
+---
+
+## 🌐 Live Application
+
+**[Open Movie Review Sentiment Analysis](https://movie-review-sentimental-analysis.vercel.app/)**
+
+Enter a movie review and use the application to predict whether its overall sentiment is positive or negative.
+
+## ✨ Features
+
+- **Sentiment prediction:** Classifies movie reviews into Positive and Negative categories.
+- **Text preprocessing:** Cleans review text, including HTML tags and non-letter characters.
+- **TF-IDF vectorization:** Represents text using unigram and bigram features.
+- **Model comparison:** Evaluates Logistic Regression and Linear SVM using cross-validation.
+- **Model evaluation:** Calculates accuracy, precision, recall, F1-score and ROC AUC.
+- **Visual reports:** Saves evaluation metrics and charts for model analysis.
+- **Web interface:** Provides a simple interface for submitting reviews and viewing predictions.
+- **Live deployment:** Hosted on Vercel.
+
+## 🧠 Machine Learning Workflow
+
+1. Load and prepare the IMDb movie review dataset.
+2. Clean the review text by removing HTML tags and non-letter characters.
+3. Convert the processed text into numerical features using TF-IDF (unigrams and bigrams).
+4. Compare Logistic Regression and Linear SVM through 3-fold cross-validation.
+5. Train an RBF-kernel SVM using a 10,000-review sample as part of model evaluation.
+6. Evaluate the models using classification metrics and ROC AUC.
+7. Save the selected Linear SVM model and TF-IDF vectorizer for application predictions.
+
+## 🛠️ Tech Stack
+
+| Area | Tools / Technologies |
+|---|---|
+| Programming language | Python |
+| Machine learning | scikit-learn |
+| Natural language processing | TF-IDF |
+| Models | Logistic Regression, Linear SVM, RBF-kernel SVM |
+| Web application | Flask |
+| Frontend | HTML, CSS |
+| Deployment | Vercel |
+
+## 📁 Project Structure
+
+```text
+movie_review_sentimental_analysis/
+├── app.py
+├── train_model.py
+├── requirements.txt
+├── requirements-training.txt
+├── templates/
+├── static/
+├── models/
+│   ├── sentiment_model.joblib
+│   └── tfidf_vectorizer.joblib
+├── reports/
+│   └── metrics.json
+└── ...
+```
+
+## 🚀 Run Locally
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/fahis1099/movie_review_sentimental_analysis.git
+cd movie_review_sentimental_analysis
+```
+
+### 2. Create and activate a virtual environment
+
+**Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install training dependencies
+
+```bash
 python -m pip install -r requirements-training.txt
+```
+
+### 4. Train the models
+
+```bash
 python train_model.py
+```
+
+This generates the model artifacts and evaluation reports required by the application.
+
+### 5. Start the web application
+
+```bash
+python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`.
+Open **http://127.0.0.1:5000** in your browser.
 
-## Training
+## 📊 Model Evaluation
 
-`train_model.py`:
+The training pipeline evaluates model performance using:
 
-- cleans HTML tags and non-letter characters
-- creates unigram/bigram TF-IDF features
-- performs 3-fold cross-validation for Logistic Regression and Linear SVM
-- trains an RBF-kernel SVM on a 10,000-review sample
-- evaluates models with accuracy, precision, recall, F1 and ROC AUC
-- saves metrics and charts in `reports/`
-- saves the selected Linear SVM and TF-IDF vectorizer in `models/`
+- Accuracy
+- Precision
+- Recall
+- F1-score
+- ROC AUC
 
-## Deploy to Vercel
+Evaluation metrics and charts are saved in the `reports/` directory. The selected Linear SVM model and its TF-IDF vectorizer are saved in `models/`.
 
-The project is configured for Vercel's Python runtime. The dataset, training script, training-only dependencies, and generated PNG reports are excluded from the deployed function. Keep these runtime files in the deployment:
+## ☁️ Deployment
 
-- `app.py`
-- `requirements.txt`
-- `templates/`
-- `static/`
-- `models/sentiment_model.joblib`
-- `models/tfidf_vectorizer.joblib`
-- `reports/metrics.json`
+The application is configured for deployment on Vercel. The deployed function uses the model artifacts already present in the repository; model training is performed locally, not during deployment.
 
-Train the model before deploying so the model files and metrics report exist. To deploy from this folder using the Vercel CLI:
+To deploy using the Vercel CLI:
 
-```powershell
+```bash
 npm install --global vercel
 vercel login
 vercel
 ```
 
-Follow the prompts to link or create a Vercel project. The first deployment may be production; check the prompts before confirming. For subsequent production deployments, run `vercel --prod`. You can also import the project from a Git repository in the Vercel dashboard.
+For a production deployment:
 
-The Vercel function uses the checked-in model artifacts; it does not train the model during deployment. Retrain locally and redeploy to publish an updated model.
+```bash
+vercel --prod
+```
+
+After retraining the model locally, redeploy the application to publish the updated model artifacts.
+
+## 👨‍💻 Author
+
+**Mohammed Fahis M**
+
+- GitHub: [@fahis1099](https://github.com/fahis1099)
+
+---
+
+<p align="center">
+  Made with Python and machine learning ❤️
+</p>
